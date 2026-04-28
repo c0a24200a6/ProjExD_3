@@ -150,11 +150,11 @@ class Score:
         self.score = 0
         self.font = self.fonto.render(f"Score: {self.score}", True, (0, 0, 255))
         font_rct = self.font.get_rect()
-        font_rct.topleft = (100, 50)
+        font_rct.center = (100, HEIGHT - 50)
 
     def update(self, screen: pg.Surface):
         self.font = self.fonto.render(f"Score: {self.score}", True, (0, 0, 255))
-        screen.blit(self.font, (100, 50))
+        screen.blit(self.font, (100, HEIGHT - 50))
 
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
@@ -164,6 +164,7 @@ def main():
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
     beam = None  # ゲーム初期化時にはビームは存在しない
     score = Score()
+    beams = []  # ビームのリストを初期化
     clock = pg.time.Clock()
     tmr = 0
     while True:
@@ -172,19 +173,23 @@ def main():
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                 # スペースキー押下でBeamクラスのインスタンス生成
-                beam = Beam(bird)            
+                beam = Beam(bird)
+                beams.append(beam)
         screen.blit(bg_img, [0, 0])
 
         for i, bomb in enumerate(bombs):
-                if beam is not None:
-                    if beam.rct.colliderect(bomb.rct):
-                        # ビームが爆弾に衝突したら爆弾を消す
-                        score.score += 1
-                        bird.change_img(6, screen)  # こうかとん画像を切り替える
-                        pg.display.update()
-                        time.sleep(0.5)  # 0.5秒間表示させる
-                        bombs[i] = None
-                        beam = None
+            if bomb is None:
+                continue
+            for j, beam in enumerate(beams):
+                if beam is None:
+                    continue
+                if beam.rct.colliderect(bomb.rct):
+                    score.score += 1
+                    bird.change_img(6, screen)
+                    pg.display.update()
+                    time.sleep(0.5)
+                    bombs[i] = None
+                    beams[j] = None
 
         for i, bomb in enumerate(bombs):
             if bomb is not None:
@@ -198,12 +203,17 @@ def main():
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
-        if beam is not None:
-            beam.update(screen)
         for i, bomb in enumerate(bombs):
             if bomb is not None:
                 bomb.update(screen)
         bombs = [bomb for bomb in bombs if bomb is not None]
+
+        for j, beam in enumerate(beams):
+            if beam is not None:
+                beam.update(screen)
+                if beam.rct.left > WIDTH:
+                    beams[j] = None  # ビームが画面外に出たら削除
+        beams = [beam for beam in beams if beam is not None]
         score.update(screen)
         pg.display.update()
         tmr += 1
