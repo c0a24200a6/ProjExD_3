@@ -2,6 +2,7 @@ import os
 import random
 import sys
 import time
+import math
 import pygame as pg
 
 
@@ -57,6 +58,7 @@ class Bird:
         self.img = __class__.imgs[(+5, 0)]
         self.rct: pg.Rect = self.img.get_rect()
         self.rct.center = xy
+        self.direction = (+5, 0)  # 初期方向は右
 
     def change_img(self, num: int, screen: pg.Surface):
         """
@@ -83,6 +85,7 @@ class Bird:
             self.rct.move_ip(-sum_mv[0], -sum_mv[1])
         if not (sum_mv[0] == 0 and sum_mv[1] == 0):
             self.img = __class__.imgs[tuple(sum_mv)]
+            self.direction = tuple(sum_mv)
         screen.blit(self.img, self.rct)
 
 
@@ -96,10 +99,46 @@ class Beam:
         引数 bird：ビームを放つこうかとん（Birdインスタンス）
         """
         self.img = pg.image.load(f"fig/beam.png")
+        """
         self.rct = self.img.get_rect()
         self.rct.center = bird.rct.center  # こうかとんの中心にビームを配置
         self.rct.left = bird.rct.right  # こうかとんの右端からビームを開始
         self.vx, self.vy = +5, 0
+        self.direction = bird.direction  # こうかとんの現在の方向をビームの方向として設定
+        math.atan2(self.direction[1], self.direction[0])  # ビームの角度を計算
+        self.vx = 5 * self.direction[0] / (abs(self.direction[0]) + abs(self.direction[1]))  # ビームの速度を方向に基づいて設定
+        self.vy = 5 * self.direction[1] / (abs(self.direction[0]) + abs(self.direction[1]))
+        math.degrees(math.atan2(self.direction[1], self.direction[0]))  # ビームの角度を計算
+        self.img = pg.transform.rotozoom(self.img, -math.degrees(math.atan2(self.direction[1], self.direction[0])), 1.0)  # ビームの画像を方向に基づいて回転
+        self.rct = self.img.get_rect(center=self.rct.center)  # ビームのRectを更新して、回転後の中心を維持
+        """
+        # こうかとんの向き
+        dx, dy = bird.direction
+
+        # 速度ベクトルを正規化
+        length = abs(dx) + abs(dy)
+        vx = dx / length
+        vy = dy / length
+
+        # ビームの速度
+        self.vx = vx * 5
+        self.vy = vy * 5
+
+        # こうかとんの幅・高さ
+        bw = bird.rct.width
+        bh = bird.rct.height
+
+        # 角度を計算してビーム画像を回転
+        angle = -math.degrees(math.atan2(vy, vx))
+        self.img = pg.transform.rotozoom(self.img, angle, 1.0)
+
+        # ビームの初期位置
+        cx = bird.rct.centerx + bw * vx
+        cy = bird.rct.centery + bh * vy
+
+        # Rect を中心座標で作成
+        self.rct = self.img.get_rect(center=(cx, cy))
+        self.rct = self.img.get_rect(center=self.rct.center)
 
     def update(self, screen: pg.Surface):
         """
@@ -212,6 +251,9 @@ def main():
                 if bird.rct.colliderect(bomb.rct):
                     # ゲームオーバー時に，こうかとん画像を切り替え，1秒間表示させる
                     bird.change_img(8, screen)
+                    fonto = pg.font.Font(None, 80)
+                    txt = fonto.render("Game Over", True, (255, 0, 0))
+                    screen.blit(txt, [WIDTH//2-150, HEIGHT//2])
                     pg.display.update()
                     time.sleep(1)
                     return
