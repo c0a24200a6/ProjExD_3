@@ -196,6 +196,9 @@ class Score:
         screen.blit(self.font, (100, HEIGHT - 50))
         
 class Explosion:
+    """
+    爆発に関するクラス
+    """
     def __init__(self, bomb: "Bomb"):
         self.img = pg.image.load(f"fig/explosion.gif")
         self.rct = self.img.get_rect()
