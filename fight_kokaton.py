@@ -155,6 +155,20 @@ class Score:
     def update(self, screen: pg.Surface):
         self.font = self.fonto.render(f"Score: {self.score}", True, (0, 0, 255))
         screen.blit(self.font, (100, HEIGHT - 50))
+        
+class Explosion:
+    def __init__(self, bomb: "Bomb"):
+        self.img = pg.image.load(f"fig/explosion.gif")
+        self.rct = self.img.get_rect()
+        self.rct.center = bomb.rct.center  # 爆弾の中心に爆発を配置
+        self.life = 30  # 爆発の寿命（フレーム数）
+
+    def update(self, screen: pg.Surface):
+        self.life -= 1  # 爆発の寿命を減らす
+        if self.life > 0:
+            for _ in range(10):  # リストを交互に切り替えて爆発のエフェクトを描画
+                pg.draw.circle(screen, (255, 255, 0), self.rct.center, self.life)
+        
 
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
@@ -165,6 +179,7 @@ def main():
     beam = None  # ゲーム初期化時にはビームは存在しない
     score = Score()
     beams = []  # ビームのリストを初期化
+    explosions = []  # 爆発のリストを初期化
     clock = pg.time.Clock()
     tmr = 0
     while True:
@@ -190,6 +205,7 @@ def main():
                     time.sleep(0.5)
                     bombs[i] = None
                     beams[j] = None
+                    explosions.append(Explosion(bomb))  # 爆発をリストに追加
 
         for i, bomb in enumerate(bombs):
             if bomb is not None:
@@ -214,6 +230,9 @@ def main():
                 if beam.rct.left > WIDTH:
                     beams[j] = None  # ビームが画面外に出たら削除
         beams = [beam for beam in beams if beam is not None]
+        for explosion in explosions:
+            explosion.update(screen)
+        explosions = [explosion for explosion in explosions if explosion.life > 0]
         score.update(screen)
         pg.display.update()
         tmr += 1
